@@ -1,31 +1,14 @@
-# Deployment
+# Running Veritas
 
-Veritas is set up for a free Hugging Face Spaces deployment using the Gradio app in `app.py`.
-The live demo is Mac-friendly and CPU-safe; CUDA notebooks are archived and not part of deployment.
+Veritas is a FastAPI backend (`serving/api.py`) with a React frontend. It runs on CPU and needs
+no API tokens.
 
-## Runtime
+```bash
+make api        # backend on port 8000, using the DistilRoBERTa verifier
+make frontend   # UI, in a second terminal
+```
 
-- Space SDK: `Gradio`
-- Python version: `3.11` from [`runtime.txt`](runtime.txt)
-- Entry point: [`app.py`](app.py)
-- Dependencies: [`requirements.txt`](requirements.txt)
-
-## Steps
-
-1. Create a new Hugging Face Space.
-1. Choose `Gradio` as the SDK.
-1. Set Python to `3.11`.
-1. Connect the Space to this GitHub repository or upload the repo contents.
-1. Confirm the Space starts by running `app.py` directly.
-1. Verify the app shows a claim form, verdict, confidence, evidence, citation status, backend, and fallback status.
-1. If the Space gets a public URL, add that URL to [`README.md`](README.md).
-
-## Notes
-
-- The demo uses the clean DistilRoBERTa verifier when available, then the sklearn fallback verifier, then the mock verifier.
-- No API server needs to be started separately for the Gradio demo.
-- The app is designed to run on CPU-only free infrastructure.
-- Keep secrets out of the Space; the demo does not require API tokens.
+Dependencies are listed in [`requirements.txt`](requirements.txt).
 
 ## Lightweight vs. advanced serving modes
 
@@ -38,37 +21,33 @@ runtime modes are provided, plus a research profile for local use:
 
 - Retrieval: `bm25_only` (no extra model downloads).
 - Reranking: `none`.
-- Verifier: auto-resolves to the clean class-weighted DistilRoBERTa
-  checkpoint (`checkpoints/transformer_verifier_clean`, ~330MB,
-  macro_f1≈0.711) if present, otherwise falls back to the sklearn
-  TF-IDF/LogReg baseline (`checkpoints/verifier_clean`, <1MB,
-  macro_f1≈0.484), otherwise the mock verifier.
-- Suitable for free Hugging Face Spaces CPU tier: one transformer model in
-  memory, no sentence-transformers/cross-encoder downloads.
+- Verifier: the first checkpoint found among the DeBERTa clean checkpoint
+  (`checkpoints/deberta_verifier_clean`), the DistilRoBERTa clean checkpoint
+  (`checkpoints/transformer_verifier_clean`, macro-F1 0.711), and the sklearn
+  TF-IDF/LogReg baseline (`checkpoints/verifier_clean`). With none present it
+  uses a mock verifier. `make api` points it at the DistilRoBERTa checkpoint.
+- One transformer model in memory and no extra model downloads.
 
 ### Advanced mode (`configs/serving_advanced.yaml`)
 
 - Retrieval: `bm25_sentence_transformer_hybrid` — adds a dense retriever
   using `sentence-transformers/all-MiniLM-L6-v2` (~80MB) fused with BM25 via
-  reciprocal rank fusion (see `reports/retrieval_eval_neural_large.md`:
-  hybrid recall@10=0.535 vs. BM25-only 0.442).
+  reciprocal rank fusion (results in `reports/retrieval_eval_neural_large.json`).
 - Reranking: `cross_encoder` — reranks retrieved candidates with
-  `cross-encoder/ms-marco-MiniLM-L-6-v2` (~120MB) (see
-  `reports/ranking_eval_cross_encoder_large.md`: cross-encoder ndcg@10=0.565
-  vs. BM25 ndcg@10=0.389).
+  `cross-encoder/ms-marco-MiniLM-L-6-v2` (~120MB) (results in
+  `reports/ranking_eval_cross_encoder_large.json`).
 - Verifier: same auto-resolution as lightweight mode.
 - Adds ~200MB of additional model downloads and extra per-request latency
-  (dense embedding + cross-encoder scoring) versus lightweight mode. Use on
-  a Space with more CPU/RAM, or when retrieval/ranking quality matters more
-  than cold-start time and per-request latency.
+  (dense embedding + cross-encoder scoring) versus lightweight mode. Use it when retrieval and ranking quality matter
+  more than cold-start time and per-request latency.
 
 ### Research mode (`configs/research_grade.yaml`)
 
 - Adds the Mac-local MLX explanation architecture fields, strict JSON output,
   and preference reranking settings for local experimentation.
-- Intended for offline research runs, not the public Spaces deployment.
+- Intended for offline research runs.
 
-To run advanced mode locally or in a Space:
+To run advanced mode:
 
 ```bash
 VERITAS_CONFIG=configs/serving_advanced.yaml uvicorn serving.api:app --host 0.0.0.0 --port 8000
@@ -76,7 +55,7 @@ VERITAS_CONFIG=configs/serving_advanced.yaml uvicorn serving.api:app --host 0.0.
 
 or set the individual environment variables (`VERITAS_RETRIEVAL_BACKEND`,
 `VERITAS_USE_NEURAL_RETRIEVAL`, `VERITAS_RERANKER_BACKEND`,
-`VERITAS_USE_CROSS_ENCODER`) directly in the Space's settings.
+`VERITAS_USE_CROSS_ENCODER`) directly.
 
 `/health` and `/metrics` report the active `retrieval_backend`,
 `reranker_backend`, `embedding_model`, `cross_encoder_model`, `model_name`,

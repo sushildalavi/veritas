@@ -51,3 +51,8 @@ data/raw/wikipedia_extract_cache.jsonl
 
 # ML adapter weights
 adapters/**/*.safetensors
+
+# Scripts regenerate these reports; only the two the app serves are kept.
+reports/*.md
+!reports/final_veritas_metrics_summary.md
+!reports/error_analysis_650.md

@@ -69,7 +69,7 @@ of a dataset-specific verifier weakness beyond the shared retrieval ceiling.
 
 ### 1. Robust Verifier Retrain
 
-**Source:** `reports/verifier_robustness_training_result.md`
+**Source:** `reports/transformer_verifier_robust_eval.json`
 
 | checkpoint | evidence | macro-F1 | delta |
 |---|---|---|---|
@@ -143,7 +143,7 @@ NEI F1=0.0: the model rarely predicts NEI on oracle-evidence training data.
 
 ### Explanation adapter (`adapters/mlx_qwen_veritas_lora`)
 
-**Source:** `reports/mlx_lora_500_eval.json`, `reports/mlx_lora_generation_fix.md`
+**Source:** `reports/mlx_lora_500_eval.json`, `reports/mlx_lora_generation_fix.json`
 Base model: `mlx-community/Qwen2.5-1.5B-Instruct-4bit`, 500 iters, 256 examples
 
 A base-model key mismatch bug (`base_model` config key vs mlx_lm's `model` key) caused
@@ -192,27 +192,9 @@ stop-token trimming in eval script.*
 
 ---
 
-## Resume-Safe Summary
+## What These Results Do Not Show
 
-> Built an end-to-end open-domain fact-verification pipeline using BM25 retrieval and
-> DistilRoBERTa NLI; oracle macro-F1 0.67 vs retrieved 0.39 on 650 FEVER+SciFact
-> examples, with a structured ablation of three retrieval strategies, two negative
-> results (verifier retrain, relevance gate), ONNX export benchmarked at 55 ex/s,
-> and an MLX LoRA adapter achieving 0.695 verdict accuracy on Apple Silicon at
-> 53.7 tok/s.
-
-**What can be claimed:**
-- End-to-end pipeline with BM25 + DistilRoBERTa NLI + grounded explanation generation
-- Oracle macro-F1 0.6728, retrieved macro-F1 0.3887, gap 0.2841, 650-example test set
-- 3 retrieval profiles ablated at full scale
-- 2 negative results rigorously documented (robust retrain −0.1058 F1, gate −0.0330 F1)
-- ONNX export validated and benchmarked
-- MLX LoRA verdict-prediction: 0.695 accuracy, 53.7 tok/s, Apple Silicon
-- SFT + DPO datasets and Colab notebook for Phi-3 fine-tuning
-- Fixed base-model key mismatch bug in MLX LoRA training script
-
-**What must not be claimed:**
-- ONNX faster on this Mac (it is not)
-- Robust retrain or relevance gate improved macro-F1 (both regressed)
-- Phi-3 QLoRA/DPO adapter exists (it does not)
-- MLX explanation adapter achieves production-quality output (partial compliance, 0.2)
+- ONNX is not faster than plain transformers on this Mac (55 vs 62 examples/s at batch size 1).
+- Neither the robust retrain nor the relevance gate improved macro-F1. Both regressed; the gate only lowered the NEI false-positive rate.
+- No Phi-3 QLoRA or DPO adapter was trained, because no CUDA GPU was available.
+- The MLX explanation adapter only partly follows the output format (format correctness 0.2 at 300 iterations, on 10 examples).

@@ -45,7 +45,7 @@ the small explanation model (TinyLlama-1.1B, benchmarked in
 edge/on-device deployment targets. MLC-LLM's Metal backend is directly
 relevant here since this development machine is Apple Silicon (MPS is
 currently used via plain PyTorch, which is already ~2.4x faster than CPU at
-batch size 32 per `reports/verifier_inference_benchmark.md` -- a
+batch size 32 per `reports/verifier_inference_benchmark.json` -- a
 TVM/MLC-compiled Metal kernel could plausibly improve on that further, but
 this has not been measured).
 

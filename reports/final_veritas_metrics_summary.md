@@ -44,7 +44,7 @@ fact verification in this setup.
 
 ## 3. Robust Verifier Retrain (negative result)
 
-Source: `reports/verifier_robustness_training_result.md`
+Source: `reports/transformer_verifier_robust_eval.json`
 Checkpoint: `checkpoints/transformer_verifier_robust` — NOT in production.
 
 | checkpoint | evidence | accuracy | macro_F1 |
@@ -127,7 +127,7 @@ NEI F1=0.0 because the adapter rarely generates NEI on this dataset.
 ### Explanation adapter (`adapters/mlx_qwen_veritas_lora`)
 
 Was trained against `Qwen/Qwen3-0.6b` (wrong base model) due to a key-name bug in
-the training script. **Generation bug is now fixed** (see `reports/mlx_lora_generation_fix.md`).
+the training script. **Generation bug is now fixed** (see `reports/mlx_lora_generation_fix.json`).
 Adapter retrained at 300 iters against the correct base model. Evaluated on 10 examples
 (`reports/explanation_model_eval.json`):
 
@@ -187,22 +187,10 @@ Source: `reports/phi3_qlora_skipped_or_training_metrics.json`,
 
 ---
 
-## 9. What Can Be Claimed (resume-safe)
+## 9. What These Results Do Not Show
 
-- End-to-end fact verification pipeline: BM25 retrieval, DistilRoBERTa NLI verifier, grounded explanation generation
-- Oracle macro-F1 **0.6728** vs retrieved macro-F1 **0.3887** (gap 0.2841), full 650-example test set
-- Ablated 3 retrieval profiles at full 650-example scale; characterized oracle-vs-retrieved bottleneck
-- Documented two negative results rigorously: robust verifier retrain regressed (−0.1058 macro_F1), relevance gate improved NEI FPR but regressed macro_F1
-- ONNX export validated and functional; benchmarked at 55 ex/s CPU
-- MLX LoRA verdict-prediction adapter: 0.695 accuracy, 0.4632 macro_F1 on 200-example eval (Apple Silicon, 53.7 tok/s)
-- Generated SFT + DPO datasets for Phi-3 fine-tuning; created Colab training notebook
-- Fixed a base-model key mismatch bug in MLX LoRA explanation training script; retrained at 300 iters; partial format compliance confirmed (format_correctness=0.2)
-- 136 passing tests
+- ONNX is not faster than plain transformers on this Mac (55 vs 62 examples/s at batch size 1).
+- Neither the robust retrain nor the relevance gate improved macro-F1. Both regressed; the gate only lowered the NEI false-positive rate.
+- No Phi-3 QLoRA or DPO adapter was trained, because no CUDA GPU was available.
+- The MLX explanation adapter only partly follows the output format (format correctness 0.2 at 300 iterations, on 10 examples).
 
-## 10. What Must Not Be Claimed
-
-- ONNX is faster than transformers on this Mac (it is not — 55 vs 62 ex/s at batch=1)
-- Robust verifier improved anything (both oracle and retrieved metrics regressed)
-- Relevance gate improved macro-F1 (it regressed; only NEI FPR improved)
-- Phi-3 QLoRA or DPO adapter trained or exists (CUDA not available)
-- MLX LoRA explanation adapter achieves production-ready structured output (format_correctness=0.2 at 300 iters, 10-example eval — partial compliance only)

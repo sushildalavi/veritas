@@ -32,11 +32,11 @@ sample variance. Not representative of full-scale performance.
 ## Practical next steps
 
 - Done: the v2 evaluator has been re-run on larger held-out samples, up to the full 650-example
-  `fever_test_large` + `scifact_test_large` test set (`reports/oracle_vs_retrieved_v2_full.md`).
+  `fever_test_large` + `scifact_test_large` test set (`reports/oracle_vs_retrieved_v2_full.json`).
   Oracle per-passage macro-F1 is `0.6728`, retrieved is `0.3887`, recall@10 is `0.5334` -- a gap
   of `0.2841`, consistent with the 20/100/200-example slices.
 - Done: BM25-only, dense, hybrid, query-expansion, cross-encoder reranked, and real MiniLM-hybrid
-  profiles have been compared under the same evaluator (`reports/retrieval_profile_comparison.md`).
+  profiles have been compared under the same evaluator (`reports/retrieval_profile_comparison.json`).
 - Done: a failure-mode breakdown of the full 650-example run (`reports/error_analysis_650.md`,
   `reports/error_analysis_650.json`) decomposes the gap further. The largest single bucket (34%,
   222/650) is `oracle_correct_retrieved_wrong` -- cases where the verifier would have been correct
@@ -51,7 +51,7 @@ sample variance. Not representative of full-scale performance.
 ## Negative results: retrieval profile and threshold calibration (full 650-set)
 
 Two follow-up experiments were run on the full 650-example set
-(`reports/retrieval_profile_comparison_650.md`, `reports/threshold_calibration_650.md`) and
+(`reports/retrieval_profile_comparison_650.json`, `reports/threshold_calibration_650.json`) and
 neither beat the current `bm25_only` + `support_threshold=0.55` / `refute_threshold=0.5` defaults:
 
 - `hybrid_bm25_sentence_transformer` improved retrieval recall@10 (`0.5334` -> `0.5714`) and
@@ -73,7 +73,7 @@ recalibration had nothing left to gain.
 
 To investigate the verifier-robustness hypothesis above, a new per-passage diagnostic dataset
 was built (`scripts/build_retrieved_evidence_dataset.py`,
-`reports/retrieved_evidence_dataset_stats.md`). Each example is a single (claim, passage) pair
+`reports/retrieved_evidence_dataset_stats.json`). Each example is a single (claim, passage) pair
 labeled `SUPPORTS` / `REFUTES` / `NEI`, covering both gold (`positive_oracle`) and retrieved
 (`positive_retrieved`) positives plus four hard-negative categories
 (`same_entity_insufficient`, `same_topic_missing_fact`, `near_miss`, `irrelevant`), with a
@@ -84,7 +84,7 @@ Both splits are roughly 75% `NEI` pairs, reflecting that most retrieved passages
 evidence.
 
 A new eval (`scripts/eval_retrieved_evidence_verifier.py`,
-`reports/retrieved_evidence_verifier_eval.md`) compares the verifier's current per-passage
+`reports/retrieved_evidence_verifier_eval.json`) compares the verifier's current per-passage
 prediction against the same prediction forced to `NEI` whenever the lexical-overlap score is
 below a threshold tuned on the calibration split (best threshold: `0.5`). On the holdout split,
 the relevance-gated predictor improves per-passage macro-F1 from `0.3192` to `0.4511`
